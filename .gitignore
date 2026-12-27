@@ -1,0 +1,17 @@
+# Build artifacts
+assembler
+assembler.exe
+build/
+*.o
+
+# Generated assembler outputs
+*.am
+*.ob
+*.ent
+*.ext
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

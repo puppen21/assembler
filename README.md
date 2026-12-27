@@ -1,6 +1,6 @@
 # Two Pass Assembler
 
-A custom two-pass assembler written in C, built according to the project manual of course **20465** at **The Open University of Israel** (semester 2026b).
+A custom two-pass assembler written in **ANSI C**, built according to the project specification of course **20465 (Systems Programming Laboratory)** at **The Open University of Israel** (semester 2026b).
 
 **Author:** Ben Pasternak
 
@@ -9,7 +9,7 @@ A custom two-pass assembler written in C, built according to the project manual 
 ## Table of Contents
 
 - [Overview](#overview)
-- [Project Structure](#project-structure)
+- [Architecture](#architecture)
   - [1. Pre-Assembler](#1-pre-assembler)
   - [2. First Pass](#2-first-pass)
   - [3. Second Pass](#3-second-pass)
@@ -24,80 +24,128 @@ A custom two-pass assembler written in C, built according to the project manual 
 
 ## Overview
 
-The assembler converts assembly source code (`.as` files) into hexadecimal machine code. The work is split into three stages; if all three succeed, four files are produced:
+The assembler converts assembly source files (`.as`) into hexadecimal machine code. Processing is split into three distinct phases; when all three succeed without errors, up to four output files are generated:
 
 `.am` · `.ext` · `.ent` · `.ob`
 
-## Project Structure
+---
 
-The project is made up of multiple C source and header files, each with a distinct purpose.
+## Architecture
+
+The project is organized into modular C source and header files, each responsible for a well-defined stage or data structure.
 
 ### 1. Pre-Assembler
-
-Examines the original input file, parses macros and validates their integrity. On success, a new `.am` file is created: the original source with all macros expanded.
+Examines the original `.as` input file, parses macro definitions, validates macro syntax and naming rules, and expands all macro invocations into a generated `.am` file.
 
 ### 2. First Pass
-
-Builds the symbol table and performs the initial calculations wherever possible.
+Scans the expanded `.am` file, builds the symbol table, encodes directives and resolvable instruction words, and computes instruction/data memory addresses.
 
 ### 3. Second Pass
+Resolves remaining symbol references (labels, entries, and externals) and completes binary encoding before writing the output files.
 
-Completes the translation of everything the first pass could not resolve on its own.
+---
 
 ## Output Files
 
 | File   | Contents |
 |--------|----------|
-| `.am`  | The original source with macros expanded |
-| `.ext` | All external symbol usages and the memory addresses where they are used |
-| `.ent` | All entry symbols and their memory addresses |
-| `.ob`  | All instructions and directives as machine code, in hexadecimal |
+| `.am`  | The original source with all macros expanded |
+| `.ext` | External symbol references and the memory addresses where they are used |
+| `.ent` | Entry symbols and their resolved memory addresses |
+| `.ob`  | Encoded instructions and directives as hexadecimal machine code |
+
+---
 
 ## Building and Running
 
-Compile with the included makefile:
+Compile with the included `makefile` (`gcc -Wall -ansi -pedantic -g`):
 
 ```bash
 make
 ```
 
-Then run the assembler followed by one or more file names:
+Run the assembler with one or more `.as` file base names (without extension):
 
 ```bash
 ./assembler file1 file2 ...
 ```
 
-> **Note:** Input files must be in `.as` format, otherwise the program will not work.
-> Running the assembler without any file names is not treated as an error; nothing will happen.
+Remove build artifacts:
+
+```bash
+make clean
+```
+
+> **Note:** Input files must use the `.as` extension. Running `./assembler` without arguments exits cleanly without error.
+
+---
 
 ## Repository Layout
 
-- `Inputs/` – sample input files
-- `Outputs/` – sample outputs
-- `Dailylog.txt` – a development diary with tasks left for next sessions
-- Progress pictures showing how the project looked at different stages
+```text
+assembler/
+├── include/               # Header files (.h) with module interfaces and documentation
+│   ├── bitwise_ops.h
+│   ├── directives.h
+│   ├── errors.h
+│   ├── filecreator.h
+│   ├── firstpass.h
+│   ├── globals.h
+│   ├── instructions.h
+│   ├── mcrohelpers.h
+│   ├── preassembler.h
+│   ├── secondpass.h
+│   ├── symboltable.h
+│   └── utils.h
+├── src/                   # ANSI C implementation files (.c)
+│   ├── bitwise_ops.c
+│   ├── directives.c
+│   ├── errors.c
+│   ├── filecreator.c
+│   ├── firstpass.c
+│   ├── instructions.c
+│   ├── main.c
+│   ├── mcrohelpers.c
+│   ├── preassembler.c
+│   ├── secondpass.c
+│   ├── symboltable.c
+│   └── utils.c
+├── .gitignore
+├── LICENSE
+├── makefile
+└── README.md
+```
+
+---
 
 ## Design Notes
 
-- **Data structures:** Linked lists are used throughout the project.
-- **Pointer-to-pointer vs. pointer:** A `**` (pointer to the head) is passed when a function needs to modify the list; a single `*` is passed when the list only needs to be examined.
-- **Line endings:** All `strtok` calls include `" \r"` as delimiters, since files created on other operating systems may contain carriage returns.
-- **File names:** No maximum file name length is assumed. File names are allocated dynamically to support long paths.
-- **32-bit words:** `unsigned long` is used to guarantee 32 bits.
-- **Algorithm order:** The algorithm in the course manual is followed for the most part, but some steps were reordered. For example, in the first pass, step 13 comes before step 12, and label validity is checked in the first few steps of the program.
-- **Valid names:**
+- **Data structures:** Custom linked lists are used throughout the project for macros, symbols, and memory images.
+- **Pointer-to-pointer vs. pointer:** A `**` (pointer to the list head) is passed when a function modifies the list; a single `*` is passed for read-only traversal.
+- **Line endings:** All `strtok` calls include `" \r"` as delimiters so input files created on different operating systems (CRLF or LF) parse reliably.
+- **Dynamic file names:** No fixed maximum file path length is assumed; output file names are allocated dynamically to support arbitrary paths.
+- **32-bit words:** `unsigned long` is used to guarantee at least 32-bit width under ANSI C.
+- **Algorithm order:** Follows the course specification while reordering select checks for cleaner validation (e.g., validating labels early and ordering first-pass step 13 before step 12).
+- **Identifier rules:**
   - Macro names may contain `_`, but not as the first character.
   - Labels may not contain `_`.
-- **Comma validation:** Operators that take more than one parameter use a helper function, `commas`, to check comma placement (double commas, trailing commas, missing commas between parameters). Operators that take one parameter or fewer don't use it, since a misplaced comma will already fail validation with an invalid name or format error.
+- **Comma validation:** Multi-operand instructions use a dedicated `commas` validator to catch consecutive, leading, trailing, or missing commas; zero/single-operand instructions naturally reject misplaced commas during operand validation.
+
+---
 
 ## Error Handling
 
-- Each phase keeps running until it finishes, even after an error is found, so that as many errors as possible are reported.
-- If a phase finds errors, the program does not continue to the next phase.
-- If errors occur in the **pre-assembler**, they are reported with regard to the `.as` file.
-- If the pre-assembler succeeds and errors are found later, they are reported with regard to the generated `.am` file (line numbers refer to the `.am` file), even though that file will no longer exist, since all created files are deleted when errors occur.
+- Each phase scans the entire file even after encountering an error so that as many diagnostics as possible are reported in one run.
+- If a phase detects errors, execution halts before entering the next phase.
+- Errors detected during the **pre-assembler** report line numbers relative to the original `.as` file.
+- Errors detected during the **first or second pass** report line numbers relative to the macro-expanded `.am` file, and all partial output files are cleaned up on failure.
 
+---
 
 ## Documentation
 
-Documentation is available in the header files attached to the C files, and there are notes about the functions in the C files themselves.
+Function-level documentation and contracts are provided in the header files under `include/`, with inline implementation notes in `src/`.
+
+## License
+
+[MIT](LICENSE)

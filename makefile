@@ -1,47 +1,50 @@
-CC = gcc
-CFLAGS = -Wall -ansi -pedantic -g
-TARGET = assembler
+CC      = gcc
+CFLAGS  = -Wall -ansi -pedantic -g -I$(INC_DIR)
+TARGET  = assembler
 
-OBJS = main.o preassembler.o firstpass.o secondpass.o instructions.o mcrohelpers.o symboltable.o utils.o errors.o filecreator.o bitwise_ops.o directives.o
+SRC_DIR = src
+INC_DIR = include
+OBJ_DIR = build
+
+OBJS = \
+	$(OBJ_DIR)/main.o \
+	$(OBJ_DIR)/preassembler.o \
+	$(OBJ_DIR)/firstpass.o \
+	$(OBJ_DIR)/secondpass.o \
+	$(OBJ_DIR)/instructions.o \
+	$(OBJ_DIR)/mcrohelpers.o \
+	$(OBJ_DIR)/symboltable.o \
+	$(OBJ_DIR)/utils.o \
+	$(OBJ_DIR)/errors.o \
+	$(OBJ_DIR)/filecreator.o \
+	$(OBJ_DIR)/bitwise_ops.o \
+	$(OBJ_DIR)/directives.o
+
+.PHONY: all clean
+
+all: $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS)
 
-main.o: main.c globals.h mcrohelpers.h symboltable.h errors.h preassembler.h firstpass.h secondpass.h utils.h filecreator.h
-	$(CC) $(CFLAGS) -c main.c
+$(OBJ_DIR):
+	mkdir -p $(OBJ_DIR)
 
-preassembler.o: preassembler.c preassembler.h globals.h errors.h utils.h mcrohelpers.h
-	$(CC) $(CFLAGS) -c preassembler.c
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-firstpass.o: firstpass.c firstpass.h globals.h instructions.h utils.h errors.h symboltable.h mcrohelpers.h directives.h
-	$(CC) $(CFLAGS) -c firstpass.c
-
-secondpass.o: secondpass.c secondpass.h globals.h symboltable.h instructions.h errors.h utils.h bitwise_ops.h
-	$(CC) $(CFLAGS) -c secondpass.c
-
-instructions.o: instructions.c instructions.h globals.h errors.h utils.h symboltable.h mcrohelpers.h bitwise_ops.h
-	$(CC) $(CFLAGS) -c instructions.c
-
-mcrohelpers.o: mcrohelpers.c mcrohelpers.h globals.h errors.h utils.h
-	$(CC) $(CFLAGS) -c mcrohelpers.c
-
-symboltable.o: symboltable.c symboltable.h utils.h globals.h mcrohelpers.h errors.h
-	$(CC) $(CFLAGS) -c symboltable.c
-
-filecreator.o: filecreator.c filecreator.h utils.h globals.h errors.h symboltable.h
-	$(CC) $(CFLAGS) -c filecreator.c
-
-utils.o: utils.c utils.h errors.h globals.h instructions.h directives.h
-	$(CC) $(CFLAGS) -c utils.c
-
-errors.o: errors.c errors.h
-	$(CC) $(CFLAGS) -c errors.c
-
-bitwise_ops.o: bitwise_ops.c bitwise_ops.h globals.h utils.h errors.h instructions.h globals.h
-	$(CC) $(CFLAGS) -c bitwise_ops.c
-
-directives.o: directives.c directives.h symboltable.h errors.h mcrohelpers.h utils.h bitwise_ops.h globals.h
-	$(CC) $(CFLAGS) -c directives.c
+$(OBJ_DIR)/main.o: $(INC_DIR)/globals.h $(INC_DIR)/mcrohelpers.h $(INC_DIR)/symboltable.h $(INC_DIR)/errors.h $(INC_DIR)/preassembler.h $(INC_DIR)/firstpass.h $(INC_DIR)/secondpass.h $(INC_DIR)/utils.h $(INC_DIR)/filecreator.h
+$(OBJ_DIR)/preassembler.o: $(INC_DIR)/preassembler.h $(INC_DIR)/globals.h $(INC_DIR)/errors.h $(INC_DIR)/utils.h $(INC_DIR)/mcrohelpers.h
+$(OBJ_DIR)/firstpass.o: $(INC_DIR)/firstpass.h $(INC_DIR)/globals.h $(INC_DIR)/instructions.h $(INC_DIR)/utils.h $(INC_DIR)/errors.h $(INC_DIR)/symboltable.h $(INC_DIR)/mcrohelpers.h $(INC_DIR)/directives.h
+$(OBJ_DIR)/secondpass.o: $(INC_DIR)/secondpass.h $(INC_DIR)/globals.h $(INC_DIR)/symboltable.h $(INC_DIR)/instructions.h $(INC_DIR)/errors.h $(INC_DIR)/utils.h $(INC_DIR)/bitwise_ops.h
+$(OBJ_DIR)/instructions.o: $(INC_DIR)/instructions.h $(INC_DIR)/globals.h $(INC_DIR)/errors.h $(INC_DIR)/utils.h $(INC_DIR)/symboltable.h $(INC_DIR)/mcrohelpers.h $(INC_DIR)/bitwise_ops.h
+$(OBJ_DIR)/mcrohelpers.o: $(INC_DIR)/mcrohelpers.h $(INC_DIR)/globals.h $(INC_DIR)/errors.h $(INC_DIR)/utils.h
+$(OBJ_DIR)/symboltable.o: $(INC_DIR)/symboltable.h $(INC_DIR)/utils.h $(INC_DIR)/globals.h $(INC_DIR)/mcrohelpers.h $(INC_DIR)/errors.h
+$(OBJ_DIR)/filecreator.o: $(INC_DIR)/filecreator.h $(INC_DIR)/utils.h $(INC_DIR)/globals.h $(INC_DIR)/errors.h $(INC_DIR)/symboltable.h
+$(OBJ_DIR)/utils.o: $(INC_DIR)/utils.h $(INC_DIR)/errors.h $(INC_DIR)/globals.h $(INC_DIR)/instructions.h $(INC_DIR)/directives.h
+$(OBJ_DIR)/errors.o: $(INC_DIR)/errors.h
+$(OBJ_DIR)/bitwise_ops.o: $(INC_DIR)/bitwise_ops.h $(INC_DIR)/globals.h $(INC_DIR)/utils.h $(INC_DIR)/errors.h $(INC_DIR)/instructions.h
+$(OBJ_DIR)/directives.o: $(INC_DIR)/directives.h $(INC_DIR)/symboltable.h $(INC_DIR)/errors.h $(INC_DIR)/mcrohelpers.h $(INC_DIR)/utils.h $(INC_DIR)/bitwise_ops.h $(INC_DIR)/globals.h
 
 clean:
-	rm -f *.o $(TARGET)
+	rm -rf $(OBJ_DIR) $(TARGET)
